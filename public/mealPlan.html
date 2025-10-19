@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Select Weekly Meal Plan</title>
+    <script>
+        function showSelectedPlan() {
+            var select = document.getElementById("mealPlanSelect");
+            var selectedPlan = select.options[select.selectedIndex].text;
+            document.getElementById("selectedPlanDisplay").innerText = "You selected: " + selectedPlan;
+        }
+    </script>
+</head>
+<body>
+    <h2>Select your meal plan for this week</h2>
+    <select id="mealPlanSelect" onchange="showSelectedPlan()">
+        <option value="1">Plan 1: High Protein</option>
+        <option value="2">Plan 2: Vegetarian</option>
+        <option value="3">Plan 3: Keto</option>
+        <option value="4">Plan 4: Balanced Diet</option>
+    </select>
+
+    <p id="selectedPlanDisplay" style="margin-top: 20px; font-weight: bold;"></p>
+</body>
+</html>
