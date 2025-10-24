@@ -12,10 +12,23 @@ const GroceryList = () => {
   const [groceryItems, setGroceryItems] = useState<any[]>([]);
   const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
 
+  // --- New Expense Prompt State
+  const [showExpensePrompt, setShowExpensePrompt] = useState(false);
+  const [expenseAmount, setExpenseAmount] = useState("");
+
   useEffect(() => {
     checkAuth();
     loadGroceryList();
   }, []);
+
+  useEffect(() => {
+    if (
+      groceryItems.length > 0 &&
+      checkedItems.size === groceryItems.length
+    ) {
+      setShowExpensePrompt(true);
+    }
+  }, [checkedItems, groceryItems]);
 
   const checkAuth = async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -28,7 +41,6 @@ const GroceryList = () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-
       // Fetch only the active meal plan for the user
       const { data: mealPlans } = await supabase
         .from('meal_plans')
@@ -89,6 +101,30 @@ const GroceryList = () => {
       newChecked.add(itemName);
     }
     setCheckedItems(newChecked);
+  };
+
+  // --- New: Handle Expense Submission
+  const handleExpenseSubmit = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+      if (!expenseAmount) throw new Error("Enter amount");
+
+      const { error } = await supabase.from("expenses").insert({
+        user_id: user.id,
+        amount: parseFloat(expenseAmount),
+        category: "Groceries",
+        description: "Grocery shopping via checklist",
+        date: new Date().toISOString().split("T")[0]
+      });
+      if (error) throw error;
+      setShowExpensePrompt(false);
+      setExpenseAmount("");
+      setCheckedItems(new Set());
+      alert("Expense recorded!"); // Swap with toast.success if you use toast
+    } catch (error: any) {
+      alert(error.message || "Failed to record expense"); // Swap with toast.error
+    }
   };
 
   if (loading) {
@@ -168,6 +204,41 @@ const GroceryList = () => {
             )}
           </CardContent>
         </Card>
+
+        {/* ---- New: Auto expense entry modal ---- */}
+        {showExpensePrompt && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/25"
+            style={{ backdropFilter: "blur(2px)" }}
+          >
+            <div className="bg-white rounded-lg shadow-lg p-6 w-[95vw] max-w-sm">
+              <h2 className="text-xl font-semibold mb-2">Shopping Complete!</h2>
+              <p className="mb-4">Enter your total bill amount to log your grocery expense:</p>
+              <input
+                className="w-full border rounded p-2 mb-3"
+                type="number"
+                min="0"
+                step="0.01"
+                value={expenseAmount}
+                onChange={e => setExpenseAmount(e.target.value)}
+                placeholder="Total amount spent (in USD)"
+                autoFocus
+              />
+              <div className="flex gap-2">
+                <button
+                  className="flex-1 py-2 px-4 rounded bg-green-600 text-white font-bold"
+                  onClick={handleExpenseSubmit}
+                >Add Expense</button>
+                <button
+                  className="flex-1 py-2 px-4 rounded bg-gray-300 text-gray-800 font-bold"
+                  onClick={() => setShowExpensePrompt(false)}
+                >Cancel</button>
+              </div>
+            </div>
+          </div>
+        )}
+        {/* ---- End Modal ---- */}
+
       </main>
     </div>
   );
